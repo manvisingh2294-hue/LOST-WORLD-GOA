@@ -1,0 +1,68 @@
+name: Build PC (.exe) and Android (.apk)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies and build web bundle
+        run: |
+          npm ci
+          npx vite build --base=./
+
+      - name: Install Electron packager
+        run: npm install --no-save electron electron-builder
+
+      - name: Build Windows .exe (Installer + Portable)
+        run: npx electron-builder --config packaging/electron-builder.json --win
+
+      - name: Upload Windows .exe artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LostWorldGoa-Windows-EXE
+          path: |
+            release/*.exe
+
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies and build web bundle
+        run: |
+          npm ci
+          npx vite build --base=./
+
+      - name: Initialize Capacitor Android project and build APK
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          cp packaging/capacitor.config.json capacitor.config.json
+          npx cap add android
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload Android .apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LostWorldGoa-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk

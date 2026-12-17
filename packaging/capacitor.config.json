@@ -1,0 +1,8 @@
+{
+  "appId": "com.lostworld.goa",
+  "appName": "LOST WORLD GOA",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
